@@ -69,6 +69,10 @@ If a private URL shows file contents or lists a directory, check the `.htaccess`
 
 Keep this installation local. Before campus use, qualify a maintained runtime, deploy HTTPS and equivalent private-path protections, and complete the [operational security checks](SECURITY.md#requirements-before-campus-use).
 
+## Invitation-only hosting
+
+For an invite-only Apache deployment, keep the provider's directory authentication in place and require HTTPS. Copy the [hosting configuration example](../config/hosting.example.php) to `config/hosting.local.php` on that installation. The example requires HTTPS and Apache's authenticated `REMOTE_USER` before FindIT starts a session. Verify access is blocked without directory authentication and that invited testers can sign in. Preserve the provider-managed `.htaccess` and `.htpasswd`, the supplied private-directory rules, and the host-specific `config/database.php`. Keep local configuration files and credentials outside version control.
+
 ## Troubleshooting
 
 | Symptom | What to check |

@@ -84,18 +84,12 @@ $confirmationText = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Review Claim | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
 <body class="page-details">
 <main>
-    <header class="topbar glass">
-        <a class="brand" href="account.php">FindIT</a>
-        <nav aria-label="Main navigation">
-            <a href="admin-claims.php" aria-current="location">Manage Claims</a>
-            <a href="account.php">Account</a>
-            <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
-        </nav>
-    </header>
+    <?php require_once __DIR__ . '/../includes/admin-navigation.php'; renderAdminNavigation($pdo, 'claims'); ?>
     <article class="content-panel glass">
         <?php if ($databaseError || $claim === null): ?>
             <h1>Claim unavailable</h1>

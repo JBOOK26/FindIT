@@ -87,19 +87,12 @@ $listQuery = ['q' => $search, 'category' => $categoryFilter];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administrator Matches | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
 <body class="page-reports">
 <main>
-    <header class="topbar glass">
-        <a class="brand" href="account.php">FindIT</a>
-        <nav aria-label="Main navigation">
-            <a href="admin-matches.php" aria-current="page">Matches</a>
-            <a href="admin-claims.php">Manage Claims</a>
-            <a href="account.php">Account</a>
-            <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
-        </nav>
-    </header>
+    <?php require_once __DIR__ . '/../includes/admin-navigation.php'; renderAdminNavigation($pdo, 'matches'); ?>
     <div class="browse-feed admin-matches">
         <header class="feed-heading">
             <div>

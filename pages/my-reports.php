@@ -29,7 +29,8 @@ function escapeMyReports(string $value): string { return htmlspecialchars($value
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Reports | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=28">
+    <script src="../assets/js/findit-ui.js?v=28" defer></script>
 </head>
 <body class="page-reports">
 <main>

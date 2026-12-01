@@ -1,6 +1,6 @@
 # FindIT
 
-FindIT is a web-based campus lost-and-found management system. Students can report lost or found items, compare possible matches, and follow claims. Administrators can review claims and record when an item is returned.
+FindIT is a web-based campus lost-and-found management system. Students can report lost or found items, compare possible matches, and follow claims. Administrators can review and moderate reports, review claims, and record when an item is returned.
 
 **Project status**  
 FindIT has been verified for local development and academic demonstration. Student claim submission and withdrawal are disabled in the original installation. Real campus use requires separate operational approval.
@@ -15,9 +15,9 @@ FindIT has been verified for local development and academic demonstration. Stude
 
 | Role | Features |
 | --- | --- |
-| Student | Register and sign in, report lost or found items with an optional photo, browse and filter reports, and manage eligible reports in **My Reports**. |
+| Student | Register and go straight to the dashboard, report lost or found items with an optional photo, browse and filter reports, and manage eligible reports in **My Reports**. |
 | Student | View **Potential Matches** for an open Lost report. Use **Notifications** to check for matches and manage unread updates. View and track personal claims. |
-| Administrator | Use **Manage Claims** to review evidence, approve or reject claims, cancel failed pickups, and confirm handoffs. Use **Administrator Matches** to compare Lost and Found reports. |
+| Administrator | View report totals on **Admin Dashboard** and search or cancel eligible reports in **Manage Reports**. Use **Manage Claims** to review evidence, approve or reject claims, cancel failed pickups, and confirm handoffs. Use **Administrator Matches** to compare Lost and Found reports. |
 
 Public registration creates student accounts. Administrator accounts are provisioned by an authorized local operator. See the [administrator guide](docs/ADMIN_GUIDE.md).
 
@@ -31,7 +31,7 @@ FindIT uses PHP with PDO and MariaDB, served by Apache through XAMPP on Windows.
 | `categories` | Categories available for classifying reports |
 | `items` | Lost and Found reports, their status, dates, and optional photo references |
 | `claims` | Claimant, private evidence, review outcome, and handoff state |
-| `activity_logs` | Audit entries for administrator claim decisions and related closures |
+| `activity_logs` | Audit entries for administrator report cancellations, claim decisions, and related closures |
 | `notifications` | Recipient-specific alerts and read state, with duplicate event protection |
 
 ## Basic workflow

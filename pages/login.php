@@ -11,6 +11,10 @@ if (isset($_SESSION['user'])) {
 $errors = [];
 $email = '';
 $loginFailed = false;
+$registrationComplete = ($_SESSION['registration_complete'] ?? false) === true;
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    unset($_SESSION['registration_complete']);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $emailInput = $_POST['email'] ?? '';
@@ -46,21 +50,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 && in_array($user['role'], ['student', 'administrator'], true)
                 && password_verify($submittedPassword, $user['password_hash'])
             ) {
-                if (!session_regenerate_id(true)) {
-                    error_log('FindIT could not regenerate the session ID during login.');
-                    $errors[] = 'Login is temporarily unavailable. Please try again later.';
-                } else {
-                    $_SESSION['user'] = [
-                        'id' => (int) $user['id'],
-                        'name' => $user['full_name'],
-                        'role' => $user['role'],
-                    ];
-                    $_SESSION['last_activity'] = time();
-                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-
+                $account = ['id' => (int) $user['id'], 'name' => $user['full_name'], 'role' => $user['role']];
+                if (establishAuthenticatedSession($account)) {
                     header('Location: account.php', true, 303);
                     exit;
                 }
+                $errors[] = 'Login is temporarily unavailable. Please try again later.';
             } else {
                 $loginFailed = true;
             }
@@ -89,7 +84,8 @@ function escapeLoginHtml(string $value): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log In | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
 <body class="page-auth">
 <main class="auth-shell">
@@ -105,6 +101,9 @@ function escapeLoginHtml(string $value): string
     <h1>Log in to FindIT</h1>
     <p class="intro">Use your registered email and password.</p>
 
+    <?php if ($registrationComplete): ?>
+        <p class="notice" role="status">Your student account is ready. Log in to continue.</p>
+    <?php endif; ?>
     <?php if ($errors !== []): ?>
         <div class="errors" role="alert">
             <ul>
@@ -120,7 +119,7 @@ function escapeLoginHtml(string $value): string
 
         <div class="field">
             <label for="email">Email</label>
-            <input id="email" name="email" type="email" maxlength="191" autocomplete="username" required
+            <input id="email" name="email" type="email" maxlength="191" autocomplete="username" placeholder="you@example.com" required
                    value="<?= escapeLoginHtml($email) ?>">
         </div>
 
@@ -129,7 +128,7 @@ function escapeLoginHtml(string $value): string
             <input id="password" name="password" type="password" autocomplete="current-password" required>
         </div>
 
-        <button type="submit">Log In</button>
+        <button type="submit" data-submit-label="Logging in…">Log In</button>
     </form>
 
     <p class="register-link"><a href="register.php">Create a student account</a></p>

@@ -11,8 +11,9 @@ $pdo = appDatabase();
 require __DIR__ . '/../includes/item-photos.php';
 
 $errors = [];
+$initialType = $_GET['type'] ?? '';
 $values = [
-    'item_type' => '',
+    'item_type' => in_array($initialType, ['lost', 'found'], true) ? $initialType : '',
     'category_id' => '',
     'title' => '',
     'description' => '',
@@ -155,8 +156,9 @@ $csrfToken = getCsrfToken();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Report an Item | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
-    <script src="../assets/js/item-photo-preview.js" defer></script>
+    <link rel="stylesheet" href="../assets/css/findit.css?v=28">
+    <script src="../assets/js/findit-ui.js?v=28" defer></script>
+    <script src="../assets/js/item-photo-preview.js?v=28" defer></script>
 </head>
 <body class="page-form">
 <main>
@@ -226,7 +228,7 @@ $csrfToken = getCsrfToken();
 
         <div class="field">
             <label for="title">Item title</label>
-            <input id="title" name="title" type="text" maxlength="150" required
+            <input id="title" name="title" type="text" maxlength="150" placeholder="e.g. Blue water bottle" required
                    value="<?= escapeReportItemHtml($values['title']) ?>">
         </div>
 
@@ -237,7 +239,7 @@ $csrfToken = getCsrfToken();
 
         <div class="field">
             <label for="location">Location</label>
-            <input id="location" name="location" type="text" maxlength="255" required
+            <input id="location" name="location" type="text" maxlength="255" placeholder="e.g. Library, second floor" required
                    value="<?= escapeReportItemHtml($values['location']) ?>">
         </div>
 
@@ -249,7 +251,7 @@ $csrfToken = getCsrfToken();
 
         <?php renderItemPhotoInput(); ?>
         <div class="actions">
-            <button type="submit" <?= $categories === [] || $categoryLoadFailed ? 'disabled' : '' ?>>
+            <button type="submit" data-submit-label="Submitting report…" <?= $categories === [] || $categoryLoadFailed ? 'disabled' : '' ?>>
                 Submit report
             </button>
             <a class="secondary-link" href="browse-items.php">Browse Items</a>

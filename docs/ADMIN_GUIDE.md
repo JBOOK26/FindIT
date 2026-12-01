@@ -1,12 +1,12 @@
 # FindIT administrator guide
 
-Administrator access is reserved for staff authorized to review lost-and-found claims. This guide covers local demonstration accounts and the steps a campus operator would need to govern that access.
+Administrator access is reserved for staff authorized to moderate lost-and-found reports and review claims. This guide covers local demonstration accounts and the steps a campus operator would need to govern that access.
 
 ## Access requirements
 
 Sign in through the same Login page used by students. The account must have `role = 'administrator'` and `account_status = 'active'`. FindIT reads the current role and status during protected requests. A role change takes effect on the next request. An inactive, suspended, or missing account loses its session on its next protected request.
 
-An administrator's Account page links to [Manage Claims](http://localhost/findit/pages/admin-claims.php), [Administrator Matches](http://localhost/findit/pages/admin-matches.php), and the notification bell. Students cannot enter the staff pages.
+An administrator's Account page links to **Admin Dashboard**, **Manage Reports**, **Manage Claims**, **Matches**, and the notification bell. Students cannot enter the staff pages.
 
 ## Provision a local administrator
 
@@ -18,6 +18,16 @@ Public registration creates student accounts. Arrange administrator provisioning
 4. Verify that the operator can sign in and open the staff pages. Use a separate student session to check access denial. Store the administrator password in the operator's approved password manager.
 
 Keep plaintext passwords and password hashes out of screenshots, command arguments, shell history, logs, and project files. Remove any temporary provisioning helper after the authorized operation.
+
+## Promote a verified dedicated account
+
+When direct CLI provisioning is unavailable, an authorized operator can register a dedicated account using the normal student form and sign out. The account should have no reports or claims. In the intended database, verify its exact ID, stored email, active status, and student role before filling in the [promotion template](../database/admin/promote-verified-admin.sql). Run the completed batch only after confirming the account and approving the change. Expect one affected account and a final verification row with role `administrator` and status `active`. Keep the filled-in copy private.
+
+## Moderate reports
+
+Open **Admin Dashboard** to review report totals, then use **Manage Reports** to search and filter by type, category, status, or pending claim review. **Review report** shows report contents, permitted photos, and the reporter's name and internal account ID.
+
+For an open report without claim history, use **Review cancellation** and confirm the action. Cancellation is final. The report remains in the owner's private list and the cancellation is recorded in the activity log. Photos of cancelled reports remain accessible to the reporter. Use **Manage Claims** for eligible claim-related status changes.
 
 ## Review claims and record recovery
 

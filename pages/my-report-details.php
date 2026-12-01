@@ -93,7 +93,8 @@ function escapePrivateReport(string $value): string { return htmlspecialchars($v
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Report Details | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=28">
+    <script src="../assets/js/findit-ui.js?v=28" defer></script>
 </head>
 <body class="page-details">
 <main>

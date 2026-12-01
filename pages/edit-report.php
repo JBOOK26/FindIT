@@ -150,8 +150,9 @@ function escapeEditReport(string $value): string { return htmlspecialchars($valu
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Report | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css">
-    <script src="../assets/js/item-photo-preview.js" defer></script>
+    <link rel="stylesheet" href="../assets/css/findit.css?v=28">
+    <script src="../assets/js/findit-ui.js?v=28" defer></script>
+    <script src="../assets/js/item-photo-preview.js?v=28" defer></script>
 </head>
 <body class="page-form">
 <main>
@@ -173,9 +174,9 @@ function escapeEditReport(string $value): string { return htmlspecialchars($valu
 <form class="report-form" method="post" action="edit-report.php?id=<?= escapeEditReport(rawurlencode($id)) ?>" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="<?= escapeEditReport(getCsrfToken()) ?>">
 <div class="field"><label for="item_type">Item type</label><select id="item_type" name="item_type" required><option value="">Choose lost or found</option><option value="lost" <?= $values['item_type'] === 'lost' ? 'selected' : '' ?>>Lost</option><option value="found" <?= $values['item_type'] === 'found' ? 'selected' : '' ?>>Found</option></select></div>
 <div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id" required><option value="">Choose an active category</option><?php foreach ($categories as $category): ?><option value="<?= escapeEditReport((string) $category['id']) ?>" <?= $values['category_id'] === (string) $category['id'] ? 'selected' : '' ?>><?= escapeEditReport($category['name']) ?></option><?php endforeach; ?></select><small>If your previous category is inactive, choose an active category.</small></div>
-<div class="field"><label for="title">Item title</label><input id="title" name="title" maxlength="150" required value="<?= escapeEditReport($values['title']) ?>"></div>
+<div class="field"><label for="title">Item title</label><input id="title" name="title" maxlength="150" placeholder="e.g. Blue water bottle" required value="<?= escapeEditReport($values['title']) ?>"></div>
 <div class="field"><label for="description">Description</label><textarea id="description" name="description" required><?= escapeEditReport($values['description']) ?></textarea></div>
-<div class="field"><label for="location">Location</label><input id="location" name="location" maxlength="255" required value="<?= escapeEditReport($values['location']) ?>"></div>
+<div class="field"><label for="location">Location</label><input id="location" name="location" maxlength="255" placeholder="e.g. Library, second floor" required value="<?= escapeEditReport($values['location']) ?>"></div>
 <div class="field"><label for="occurred_at">Date and time in Philippine time (optional)</label><input id="occurred_at" name="occurred_at" type="datetime-local" value="<?= escapeEditReport($values['occurred_at']) ?>"></div>
 <div class="saved-photo">
     <h2>Current photo</h2>
@@ -183,7 +184,7 @@ function escapeEditReport(string $value): string { return htmlspecialchars($valu
     <small>Leave the photo field empty to keep the current photo.</small>
 </div>
 <?php renderItemPhotoInput(true); ?>
-<div class="actions"><button type="submit" <?= $categories === [] ? 'disabled' : '' ?>>Save changes</button><a href="my-report-details.php?id=<?= escapeEditReport(rawurlencode($id)) ?>">Back to report</a></div></form><?php endif; ?><?php endif; ?>
+<div class="actions"><button type="submit" data-submit-label="Saving changes…" <?= $categories === [] ? 'disabled' : '' ?>>Save changes</button><a href="my-report-details.php?id=<?= escapeEditReport(rawurlencode($id)) ?>">Back to report</a></div></form><?php endif; ?><?php endif; ?>
     <p class="back-link"><a href="my-reports.php">Back to My Reports</a></p>
     </section>
 </main>

@@ -1,5 +1,8 @@
 <?php
 
+// Keep incidental PHP output buffered until the photo is ready to send.
+ob_start();
+
 require __DIR__ . '/../includes/auth.php';
 $user = requireAuthenticatedUser();
 session_write_close();
@@ -38,7 +41,20 @@ if ($stream === false) {
     exit;
 }
 
+// Discard earlier PHP buffers as well as the buffer started by this endpoint.
+while (ob_get_level() > 0 && @ob_end_clean()) {
+}
+if (ob_get_level() > 0 || headers_sent()) {
+    fclose($stream);
+    error_log('FindIT could not start a clean photo response.');
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    exit;
+}
+
 header('Content-Type: ' . $mime);
 header('Content-Disposition: inline');
 fpassthru($stream);
 fclose($stream);
+exit;

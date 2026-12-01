@@ -1,5 +1,10 @@
 <?php
 
+$hostingConfig = __DIR__ . '/../config/hosting.local.php';
+if (is_file($hostingConfig)) {
+    require_once $hostingConfig;
+}
+
 require_once __DIR__ . '/app-database.php';
 
 function startAppSession(): void
@@ -43,6 +48,22 @@ function startAppSession(): void
     }
 
     $_SESSION['last_activity'] = time();
+}
+
+function establishAuthenticatedSession(array $account): bool
+{
+    $csrfToken = bin2hex(random_bytes(32));
+    if (session_status() !== PHP_SESSION_ACTIVE || !session_regenerate_id(true)) {
+        error_log('FindIT could not regenerate the authenticated session ID.');
+        return false;
+    }
+
+    $_SESSION = [
+        'user' => $account,
+        'last_activity' => time(),
+        'csrf_token' => $csrfToken,
+    ];
+    return true;
 }
 
 function getCsrfToken(): string
@@ -152,7 +173,7 @@ function denyFindItAccess(string $message): never
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Access unavailable | FindIT</title>
-        <link rel="stylesheet" href="../assets/css/findit.css">
+        <link rel="stylesheet" href="../assets/css/findit.css?v=28">
     </head>
     <body class="page-details">
     <main>
