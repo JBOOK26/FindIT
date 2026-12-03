@@ -64,8 +64,10 @@ function escapeAccountHtml(string $value): string
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
+            <a href="browse-items.php">Browse items</a>
+            <a href="report-item.php">Report an item</a>
+            <a href="my-reports.php">My reports</a>
             <a href="account.php" aria-current="page">Account</a>
-            <a href="browse-items.php">Browse Items</a>
             <?php renderNotificationBell($pdo); ?>
         </nav>
     </header>
