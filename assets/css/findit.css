@@ -47,7 +47,13 @@ main {
 }
 
 .page-form main, .page-details main { --shell-width: 810px; }
-.auth-shell { --shell-width: 1030px; }
+.page-auth { background: var(--solid); }
+.auth-shell {
+    --shell-width: 32rem;
+    --panel-padding: clamp(1.25rem, 4vw, 2rem);
+    max-width: var(--shell-width);
+}
+.auth-shell > .topbar { margin-bottom: 20px; }
 
 h1, h2, p { overflow-wrap: anywhere; }
 h1, h2 { color: var(--ink); }
@@ -170,7 +176,7 @@ button, input, select, textarea { font: inherit; }
 .page-heading .intro { margin-bottom: 0; }
 
 /* The locator motif is a decorative glass inset, built with fixed lighting. */
-.dashboard-hero, .auth-scene {
+.dashboard-hero {
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -342,11 +348,6 @@ button, input, select, textarea { font: inherit; }
 .dashboard-footer { display: flex; justify-content: flex-end; margin-top: 19px; }
 
 /* Content panels, inputs, feedback, and actions */
-.auth-layout {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) minmax(0,.9fr);
-    gap: 18px;
-}
 .content-panel {
     min-width: 0;
     padding: var(--panel-padding);
@@ -355,8 +356,16 @@ button, input, select, textarea { font: inherit; }
     --glass-fill: rgba(248, 251, 255, .82);
 }
 .content-panel h1 { font-size: clamp(1.9rem, 4vw, 2.9rem); }
-.auth-scene { display: grid; place-items: center; }
-.auth-scene .locator-art { width: 100%; height: 100%; }
+.auth-shell > .content-panel {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+}
+.auth-shell > .content-panel h1 {
+    font-size: clamp(1.625rem, 4vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -.04em;
+}
 .register-link { margin: 20px 0 0; }
 .page-auth form > button { width: 100%; }
 
@@ -1043,8 +1052,7 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
     .topbar { border-radius: 20px; }
     .topbar nav { gap: 2px; }
     .topbar nav a { padding-inline: 6px; font-size: .83rem; }
-    .auth-layout, .cards { grid-template-columns: minmax(0,1fr); }
-    .auth-scene { display: none; }
+    .cards { grid-template-columns: minmax(0,1fr); }
     .dashboard-hero { grid-template-columns: minmax(0, 1fr) minmax(90px, .36fr); min-height: 176px; }
     .dashboard-hero .locator-art { min-height: 0; }
     .dashboard-hero .locator-tile { width: min(85px, 80%); }

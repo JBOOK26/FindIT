@@ -172,64 +172,56 @@ function escapeHtml(string $value): string
             <a href="register.php" aria-current="page">Register</a>
         </nav>
     </header>
-    <div class="auth-layout">
-    <section class="content-panel glass">
-    <h1>Create a student account</h1>
-    <p class="intro">Register to use FindIT campus lost and found.</p>
+    <section class="content-panel">
+        <h1>Create a student account</h1>
+        <p class="intro">Use your student ID and email to get started.</p>
 
-    <?php if ($errors !== []): ?>
-        <div class="errors" role="alert">
-            <ul>
-                <?php foreach ($errors as $error): ?>
-                    <li><?= escapeHtml($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
+        <?php if ($errors !== []): ?>
+            <div class="errors" role="alert">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= escapeHtml($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
 
-    <form method="post" action="register.php">
-        <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrfToken) ?>">
+        <form method="post" action="register.php">
+            <input type="hidden" name="csrf_token" value="<?= escapeHtml($csrfToken) ?>">
 
-        <div class="field">
-            <label for="full_name">Full Name</label>
-            <input id="full_name" name="full_name" type="text" maxlength="150" autocomplete="name" required
-                   value="<?= escapeHtml($values['full_name']) ?>">
-        </div>
+            <div class="field">
+                <label for="full_name">Full Name</label>
+                <input id="full_name" name="full_name" type="text" maxlength="150" autocomplete="name" required
+                       value="<?= escapeHtml($values['full_name']) ?>">
+            </div>
 
-        <div class="field">
-            <label for="student_id">Student ID</label>
-            <input id="student_id" name="student_id" type="text" maxlength="50" autocomplete="off" required
-                   value="<?= escapeHtml($values['student_id']) ?>">
-        </div>
+            <div class="field">
+                <label for="student_id">Student ID</label>
+                <input id="student_id" name="student_id" type="text" maxlength="50" autocomplete="off" required
+                       value="<?= escapeHtml($values['student_id']) ?>">
+            </div>
 
-        <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" maxlength="191" autocomplete="email" placeholder="you@example.com" required
-                   value="<?= escapeHtml($values['email']) ?>">
-        </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" maxlength="191" autocomplete="email" placeholder="you@example.com" required
+                       value="<?= escapeHtml($values['email']) ?>">
+            </div>
 
-        <div class="field">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" aria-describedby="password-help" required>
-            <small id="password-help">Use at least 8 characters.</small>
-        </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" aria-describedby="password-help" required>
+                <small id="password-help">Use at least 8 characters.</small>
+            </div>
 
-        <div class="field">
-            <label for="confirm_password">Confirm Password</label>
-            <input id="confirm_password" name="confirm_password" type="password" minlength="8"
-                   autocomplete="new-password" required>
-        </div>
+            <div class="field">
+                <label for="confirm_password">Confirm Password</label>
+                <input id="confirm_password" name="confirm_password" type="password" minlength="8"
+                       autocomplete="new-password" required>
+            </div>
 
-        <button type="submit" data-submit-label="Creating account…">Create account</button>
-    </form>
+            <button type="submit" data-submit-label="Creating account…">Create account</button>
+        </form>
     </section>
-    <div class="auth-scene" aria-hidden="true">
-        <div class="locator-art">
-            <div class="locator-orbit"></div>
-            <div class="locator-tile"><span class="locator-pin"></span></div>
-        </div>
-    </div>
-    </div>
 </main>
 </body>
 </html>

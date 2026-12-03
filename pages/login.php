@@ -96,50 +96,42 @@ function escapeLoginHtml(string $value): string
             <a href="register.php">Register</a>
         </nav>
     </header>
-    <div class="auth-layout">
-    <section class="content-panel glass">
-    <h1>Log in to FindIT</h1>
-    <p class="intro">Use your registered email and password.</p>
+    <section class="content-panel">
+        <h1>Log in to FindIT</h1>
+        <p class="intro">Use your registered email and password.</p>
 
-    <?php if ($registrationComplete): ?>
-        <p class="notice" role="status">Your student account is ready. Log in to continue.</p>
-    <?php endif; ?>
-    <?php if ($errors !== []): ?>
-        <div class="errors" role="alert">
-            <ul>
-                <?php foreach ($errors as $error): ?>
-                    <li><?= escapeLoginHtml($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
+        <?php if ($registrationComplete): ?>
+            <p class="notice" role="status">Your student account is ready. Log in to continue.</p>
+        <?php endif; ?>
+        <?php if ($errors !== []): ?>
+            <div class="errors" role="alert">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= escapeLoginHtml($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
 
-    <form method="post" action="login.php">
-        <input type="hidden" name="csrf_token" value="<?= escapeLoginHtml($csrfToken) ?>">
+        <form method="post" action="login.php">
+            <input type="hidden" name="csrf_token" value="<?= escapeLoginHtml($csrfToken) ?>">
 
-        <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" maxlength="191" autocomplete="username" placeholder="you@example.com" required
-                   value="<?= escapeLoginHtml($email) ?>">
-        </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" maxlength="191" autocomplete="username" placeholder="you@example.com" required
+                       value="<?= escapeLoginHtml($email) ?>">
+            </div>
 
-        <div class="field">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-        </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
 
-        <button type="submit" data-submit-label="Logging in…">Log In</button>
-    </form>
+            <button type="submit" data-submit-label="Logging in…">Log In</button>
+        </form>
 
-    <p class="register-link"><a href="register.php">Create a student account</a></p>
+        <p class="register-link"><a href="register.php">Create a student account</a></p>
     </section>
-    <div class="auth-scene" aria-hidden="true">
-        <div class="locator-art">
-            <div class="locator-orbit"></div>
-            <div class="locator-tile"><span class="locator-pin"></span></div>
-        </div>
-    </div>
-    </div>
 </main>
 </body>
 </html>
