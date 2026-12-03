@@ -1032,11 +1032,22 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
         border-color: #c5d7f7;
         box-shadow: 0 19px 38px -20px rgba(37,65,126,.42), inset 0 1px 0 #fff;
     }
+    .page-browse .feed-post:hover { border-color: #aabbd7; }
     .card:hover, .shortcut:hover {
         transform: translateY(-3px);
         box-shadow: 0 19px 36px -19px rgba(32,63,137,.47), inset 0 1px 0 rgba(255,255,255,.75);
     }
     .shortcut { transition: transform .23s var(--ease), box-shadow .23s var(--ease); }
+}
+
+.page-browse .feed-post {
+    border-color: var(--line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: border-color .2s var(--ease);
 }
 
 @media (min-width: 861px) {
