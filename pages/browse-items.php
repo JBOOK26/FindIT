@@ -189,6 +189,7 @@ function browseItemsPageUrl(int $page, string $search, string $type, string $cat
 }
 
 $currentPage = $queryError === '' ? min($requestedPage, $totalPages) : 1;
+$hasActiveFilters = $searchTerm !== '' || $itemType !== 'all' || $categoryId !== '';
 
 ?>
 <!DOCTYPE html>
@@ -217,8 +218,7 @@ $currentPage = $queryError === '' ? min($requestedPage, $totalPages) : 1;
     <div class="browse-feed">
         <div class="feed-heading">
             <div>
-                <h1>Campus lost &amp; found</h1>
-                <p class="intro">Browse recent reports from across campus.</p>
+                <h1>Browse items</h1>
             </div>
             <?php if ($user['role'] === 'student'): ?>
                 <a class="button-secondary feed-report-shortcut" href="report-item.php">Report an item</a>
@@ -263,7 +263,9 @@ $currentPage = $queryError === '' ? min($requestedPage, $totalPages) : 1;
                     </div>
                 </div>
                 <button type="submit">Search</button>
-                <a class="feed-clear" href="browse-items.php">Clear filters</a>
+                <?php if ($hasActiveFilters): ?>
+                    <a class="feed-clear" href="browse-items.php">Clear filters</a>
+                <?php endif; ?>
             </form>
         </section>
 
@@ -273,16 +275,13 @@ $currentPage = $queryError === '' ? min($requestedPage, $totalPages) : 1;
             <p class="error" role="alert">Items are temporarily unavailable. Please try again later.</p>
         <?php else: ?>
             <div class="feed-summary">
-                <h2>Recent reports</h2>
+                <h2><?= $hasActiveFilters ? 'Results' : 'Reports' ?></h2>
                 <span><?= $totalItems ?> <?= $totalItems === 1 ? 'report' : 'reports' ?></span>
             </div>
 
             <?php if ($items === []): ?>
                 <div class="empty glass" role="status">
-                    <span class="shortcut-icon icon-search" aria-hidden="true"></span>
-                    <h2>No matching reports</h2>
-                    <p>Try a different search or reset your filters.</p>
-                    <a class="button-secondary" href="browse-items.php">Clear filters</a>
+                    <h2><?= $hasActiveFilters ? 'No reports match your search or filters' : 'No reports yet' ?></h2>
                 </div>
             <?php else: ?>
                 <section class="feed-posts" aria-label="Item reports">
