@@ -559,10 +559,14 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 }
 .feed-report-shortcut:hover { color: #fff; background: var(--action-hover); }
 
-.feed-filter-bar {
+.page-browse .feed-filter-bar {
     padding: 12px 14px 14px;
-    border-radius: 20px;
-    --glass-fill: rgba(243, 248, 255, .91);
+    border-color: var(--line);
+    border-radius: 16px;
+    background: var(--solid);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 .feed-filters {
     display: grid;
