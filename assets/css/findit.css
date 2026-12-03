@@ -40,6 +40,10 @@ body {
     line-height: 1.56;
 }
 
+body.page-browse {
+    background: #edf2f8;
+}
+
 main {
     width: min(calc(100% - 48px), var(--shell-width));
     margin-inline: auto;
