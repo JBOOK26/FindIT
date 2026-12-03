@@ -206,11 +206,12 @@ $hasActiveFilters = $searchTerm !== '' || $itemType !== 'all' || $categoryId !==
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
-            <a href="browse-items.php" aria-current="page">Browse Items</a>
-            <a href="account.php">Account</a>
+            <a href="browse-items.php" aria-current="page">Browse items</a>
             <?php if ($user['role'] === 'student'): ?>
-                <a href="report-item.php">Report an Item</a>
+                <a href="report-item.php">Report an item</a>
+                <a href="my-reports.php">My reports</a>
             <?php endif; ?>
+            <a href="account.php">Account</a>
             <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
         </nav>
     </header>

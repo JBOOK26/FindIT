@@ -165,8 +165,9 @@ $csrfToken = getCsrfToken();
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
-            <a href="report-item.php" aria-current="page">Report an Item</a>
-            <a href="my-reports.php">My Reports</a>
+            <a href="browse-items.php">Browse items</a>
+            <a href="report-item.php" aria-current="page">Report an item</a>
+            <a href="my-reports.php">My reports</a>
             <a href="account.php">Account</a>
             <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
         </nav>
@@ -254,7 +255,6 @@ $csrfToken = getCsrfToken();
             <button type="submit" data-submit-label="Submitting report…" <?= $categories === [] || $categoryLoadFailed ? 'disabled' : '' ?>>
                 Submit report
             </button>
-            <a class="secondary-link" href="browse-items.php">Browse Items</a>
             <a class="secondary-link" href="account.php">Back to account</a>
         </div>
     </form>
