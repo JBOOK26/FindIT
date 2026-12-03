@@ -101,8 +101,9 @@ function escapePrivateReport(string $value): string { return htmlspecialchars($v
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
-            <a href="my-reports.php" aria-current="location">My Reports</a>
-            <a href="browse-items.php">Browse Items</a>
+            <a href="browse-items.php">Browse items</a>
+            <a href="report-item.php">Report an item</a>
+            <a href="my-reports.php" aria-current="location">My reports</a>
             <a href="account.php">Account</a>
             <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
         </nav>
