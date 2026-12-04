@@ -581,6 +581,9 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .feed-filters > div { min-width: 0; }
 .feed-search { grid-column: 1 / -1; }
 .feed-filters input, .feed-filters select, .feed-filters button { min-height: 44px; }
+.feed-filters :where(input[type="search"], select):not(:focus, :disabled, :user-invalid) {
+    border-color: #77849a;
+}
 .feed-filters label { margin-bottom: 4px; }
 .feed-type { min-width: 0; margin: 0; padding: 0; border: 0; }
 .feed-type legend {
