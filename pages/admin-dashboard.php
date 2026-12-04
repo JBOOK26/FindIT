@@ -35,18 +35,14 @@ $cards = [
 <body class="page-dashboard">
 <main class="staff-workspace">
     <?php renderAdminNavigation($pdo, 'dashboard'); ?>
-    <section class="dashboard-hero" aria-labelledby="dashboard-title">
-        <div class="hero-copy">
+    <section class="feed-heading staff-dashboard-heading" aria-labelledby="dashboard-title">
+        <div>
             <h1 id="dashboard-title">Admin dashboard</h1>
-            <p>Welcome, <?= claimHtml($administrator['name']) ?>. Review campus reports and coordinate item recovery.</p>
-            <div class="dashboard-report-actions">
-                <a class="button-primary" href="admin-reports.php">Manage reports</a>
-                <a class="button-secondary" href="admin-reports.php?attention=pending">Reports with pending claims</a>
-            </div>
+            <p class="intro">Welcome, <?= claimHtml($administrator['name']) ?>.</p>
         </div>
-        <div class="locator-art" aria-hidden="true">
-            <div class="locator-orbit"></div>
-            <div class="locator-tile"><span class="locator-pin"></span></div>
+        <div class="actions">
+            <a class="button-primary" href="admin-reports.php">Manage reports</a>
+            <a class="button-secondary" href="admin-reports.php?attention=pending">Reports with pending claims</a>
         </div>
     </section>
 

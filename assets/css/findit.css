@@ -1305,6 +1305,29 @@ form :is(input, select, textarea):user-invalid { border-color: #a32940; }
 main.staff-workspace { --shell-width: 1120px; }
 .staff-logout { margin: 0; }
 .topbar nav .staff-logout button { font-size: .88rem; padding-inline: 11px; }
+.staff-dashboard-heading {
+    align-items: center;
+    gap: 10px 18px;
+    padding: clamp(14px, 2.5vw, 22px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--solid);
+}
+.staff-dashboard-heading h1 {
+    margin-bottom: 4px;
+    font-size: clamp(1.75rem, 2.25vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -.025em;
+}
+.staff-dashboard-heading .button-primary {
+    border-color: var(--action);
+    background: var(--action);
+    color: #fff;
+}
+.staff-dashboard-heading .button-primary:hover {
+    border-color: var(--action-hover);
+    background: var(--action-hover);
+}
 .staff-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
