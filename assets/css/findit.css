@@ -620,13 +620,19 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
     font-weight: 700;
 }
 .feed-segments input:checked + span {
-    border-color: #a9c1f5;
+    border-color: var(--muted);
     background: #fff;
     color: var(--action);
     box-shadow: 0 2px 5px rgba(44, 75, 151, .12);
 }
 .feed-segments input:focus-visible + span { outline: 3px solid var(--action); outline-offset: -3px; }
 .feed-segments label:hover span { background: #f7faff; }
+@media (forced-colors: active) {
+    .feed-segments input:checked + span {
+        text-decoration: underline solid CanvasText 2px;
+        text-underline-offset: .2em;
+    }
+}
 .feed-clear { display: inline-grid; align-items: center; justify-items: center; min-height: 44px; padding: 0 5px; }
 .feed-select { position: relative; }
 .feed-select::after {
