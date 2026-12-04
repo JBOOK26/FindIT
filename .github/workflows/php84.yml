@@ -1,0 +1,49 @@
+name: PHP 8.4 syntax
+
+on:
+  push:
+    branches:
+      - phase7/deslop-final-polish
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Lint tracked PHP files
+        shell: bash
+        env:
+          PHP_IMAGE: docker.io/library/php:8.4.28-cli@sha256:150f2510d8d74a01a9dffa2fcaf1ec59050b9b8d6cf5c29ffa32b668f4fa0f01
+        run: |
+          git ls-files -z -- '*.php' |
+            docker run --rm -i --network none \
+              --mount "type=bind,source=${GITHUB_WORKSPACE},target=/workspace,readonly" \
+              --workdir /workspace \
+              "$PHP_IMAGE" bash -euo pipefail -c '
+                php --version
+                php -r "exit(PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 4 ? 1 : 0);"
+
+                checked=0
+                failed=0
+                while IFS= read -r -d "" file; do
+                  checked=$((checked + 1))
+                  php -l "./$file" </dev/null || failed=1
+                done
+
+                if (( checked == 0 )); then
+                  echo "No tracked PHP files found." >&2
+                  exit 1
+                fi
+
+                printf "Checked %d tracked PHP files.\n" "$checked"
+                exit "$failed"
+              '
