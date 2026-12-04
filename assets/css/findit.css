@@ -1359,6 +1359,9 @@ main.staff-workspace { --shell-width: 1120px; }
     padding: clamp(13px, 2.5vw, 22px);
     border-radius: 20px;
 }
+.staff-filters :where(input[type="search"], select):not(:focus, :disabled, :user-invalid) {
+    border-color: #77849a;
+}
 .staff-filters > div { min-width: 0; }
 .staff-search { grid-column: 1 / -1; }
 .staff-filter-actions { grid-column: 1 / -1; }
