@@ -4,8 +4,8 @@ set +x
 umask 077
 
 suite=${1:-smoke}
-if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports ]]; then
-    printf "Usage: %s [smoke|reports]\n" "$0" >&2
+if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports && "$suite" != photos ]]; then
+    printf "Usage: %s [smoke|reports|photos]\n" "$0" >&2
     exit 2
 fi
 
@@ -83,6 +83,13 @@ zend.exception_ignore_args = On
 session.save_path = /run/findit-php
 INI
 
+if [[ "$suite" == photos ]]; then
+    cat >> "$work/smoke.ini" <<'INI'
+upload_max_filesize = 6M
+post_max_size = 8M
+INI
+fi
+
 # This endpoint exists only inside the disposable Apache container.
 cat > "$app/findit-ci-runtime.php" <<'PHP'
 <?php
@@ -100,6 +107,9 @@ echo json_encode([
     'session' => extension_loaded('session'),
     'session_writable' => ini_get('session.save_path') === '/run/findit-php' && is_writable('/run/findit-php'),
     'uploads_writable' => is_writable(__DIR__ . '/uploads'),
+    'file_uploads' => (bool) ini_get('file_uploads'),
+    'upload_max_filesize' => ini_get('upload_max_filesize'),
+    'post_max_size' => ini_get('post_max_size'),
     'logs_all_errors' => error_reporting() === E_ALL && (bool) ini_get('log_errors')
         && ini_get('error_log') === '/run/findit-php/errors.log',
     'claims_enabled' => FINDIT_STUDENT_CLAIMS_ENABLED,
@@ -204,7 +214,7 @@ then
 fi
 unset app_password
 
-if [[ "$suite" == reports ]]; then
+if [[ "$suite" == reports || "$suite" == photos ]]; then
     db --execute="GRANT INSERT, UPDATE ON findit.items TO 'findit_smoke'@'%';"
 fi
 

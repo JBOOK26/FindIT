@@ -33,11 +33,25 @@ function request(
     int $attempts = 1,
     bool $multipart = false
 ): array {
-    $headers = [];
+    $headerValues = [];
+    $readingHeaders = false;
     curl_setopt($client, CURLOPT_URL, 'http://127.0.0.1' . $path);
-    curl_setopt($client, CURLOPT_HEADERFUNCTION, static function (CurlHandle $client, string $line) use (&$headers): int {
-        if (preg_match('/^(Location|Allow):\s*(.+)$/i', rtrim($line, "\r\n"), $matches)) {
-            $headers[strtolower($matches[1])] = $matches[2];
+    curl_setopt($client, CURLOPT_HEADERFUNCTION, static function (CurlHandle $client, string $line) use (&$headerValues, &$readingHeaders): int {
+        // cURL includes interim responses and trailers in this callback.
+        if (str_starts_with($line, 'HTTP/')) {
+            $headerValues = [];
+            $readingHeaders = true;
+        } elseif ($line === "\r\n" || $line === "\n") {
+            $readingHeaders = false;
+        } elseif ($readingHeaders) {
+            [$name, $value] = array_pad(explode(':', $line, 2), 2, '');
+            $name = strtolower($name);
+            if (in_array($name, [
+                'location', 'allow', 'content-type', 'content-disposition', 'cache-control',
+                'x-content-type-options', 'content-security-policy',
+            ], true)) {
+                $headerValues[$name][] = trim($value);
+            }
         }
         return strlen($line);
     });
@@ -61,6 +75,13 @@ function request(
     check(is_string($body), "{$method} {$path} failed (curl error " . curl_errno($client) . ').');
     $status = curl_getinfo($client, CURLINFO_RESPONSE_CODE);
     check($status === $expectedStatus, "{$method} {$path} returned HTTP {$status}, expected {$expectedStatus}.");
+
+    $headers = [];
+    foreach ($headerValues as $name => $values) {
+        $acceptsList = in_array($name, ['allow', 'cache-control', 'content-security-policy'], true);
+        check($acceptsList || count($values) === 1, "Unexpected repeated {$name} response header.");
+        $headers[$name] = implode(', ', $values);
+    }
     return ['headers' => $headers, 'body' => $body];
 }
 
