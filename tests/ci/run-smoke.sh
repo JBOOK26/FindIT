@@ -3,6 +3,12 @@ set -euo pipefail
 set +x
 umask 077
 
+suite=${1:-smoke}
+if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports ]]; then
+    printf "Usage: %s [smoke|reports]\n" "$0" >&2
+    exit 2
+fi
+
 repo=$(git rev-parse --show-toplevel)
 run_name="findit-smoke-$(openssl rand -hex 6)"
 work=$(mktemp -d "$RUNNER_TEMP/findit-smoke.XXXXXXXX")
@@ -198,13 +204,18 @@ then
 fi
 unset app_password
 
+if [[ "$suite" == reports ]]; then
+    db --execute="GRANT INSERT, UPDATE ON findit.items TO 'findit_smoke'@'%';"
+fi
+
 phase='starting Apache on the private network'
 web_id=$(docker create --network "$network_id" \
     --mount "type=bind,source=$app,target=/var/www/html,readonly" \
     --mount "type=bind,source=$app/uploads/.htaccess,target=/opt/findit-upload-rules,readonly" \
     --mount "type=bind,source=$work/apache.conf,target=/etc/apache2/conf-enabled/findit-ci.conf,readonly" \
     --mount "type=bind,source=$work/smoke.ini,target=/usr/local/etc/php/conf.d/zz-findit-ci.ini,readonly" \
-    --mount "type=bind,source=$repo/tests/ci/smoke.php,target=/opt/findit-smoke.php,readonly" \
+    --mount "type=bind,source=$repo/tests/ci/http.php,target=/opt/findit-ci/http.php,readonly" \
+    --mount "type=bind,source=$repo/tests/ci/$suite.php,target=/opt/findit-ci/$suite.php,readonly" \
     --tmpfs /run/findit-php:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     --tmpfs /var/www/html/uploads:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     "$web_image" sh -eu -c '
@@ -216,7 +227,7 @@ docker start "$web_id" >/dev/null
 
 phase='running the HTTP suite and checking PHP diagnostics'
 http_status=0
-docker exec --user www-data "$web_id" php /opt/findit-smoke.php "$db_host" || http_status=$?
+docker exec --user www-data "$web_id" php "/opt/findit-ci/$suite.php" "$db_host" || http_status=$?
 
 # Report counts only. Raw logs may contain exception arguments or private data.
 startup_errors=$(docker logs "$web_id" 2>&1 | awk '
