@@ -4,8 +4,8 @@ set +x
 umask 077
 
 suite=${1:-smoke}
-if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports && "$suite" != photos && "$suite" != matching ]]; then
-    printf "Usage: %s [smoke|reports|photos|matching]\n" "$0" >&2
+if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports && "$suite" != photos && "$suite" != matching && "$suite" != notifications ]]; then
+    printf "Usage: %s [smoke|reports|photos|matching|notifications]\n" "$0" >&2
     exit 2
 fi
 
@@ -216,9 +216,14 @@ unset app_password
 
 if [[ "$suite" == reports || "$suite" == photos ]]; then
     db --execute="GRANT INSERT, UPDATE ON findit.items TO 'findit_smoke'@'%';"
-elif [[ "$suite" == matching ]]; then
+elif [[ "$suite" == matching || "$suite" == notifications ]]; then
     # Seed fictional reports in the harness without granting application updates.
     db --execute="GRANT INSERT ON findit.items TO 'findit_smoke'@'%';"
+fi
+
+if [[ "$suite" == notifications ]]; then
+    db --execute="GRANT INSERT (recipient_id, type, claim_id, lost_item_id, found_item_id, event_key),
+        UPDATE (id, read_at) ON findit.notifications TO 'findit_smoke'@'%';"
 fi
 
 phase='starting Apache on the private network'

@@ -1,0 +1,27 @@
+name: PHP 8.4 notification regression
+
+on:
+  push:
+    branches:
+      - phase7/deslop-final-polish
+
+permissions:
+  contents: read
+
+jobs:
+  notifications:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      FINDIT_PHP_IMAGE: docker.io/library/php:8.4.28-apache@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
+      FINDIT_MARIADB_IMAGE: docker.io/library/mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Test notification discovery and deduplication
+        shell: bash
+        run: bash tests/ci/run-smoke.sh notifications
