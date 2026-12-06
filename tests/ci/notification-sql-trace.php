@@ -7,12 +7,22 @@ final class NotificationSqlTrace
 {
     private const FILE = '/run/findit-php/notification-sql-trace.log';
     private const IO_FAILURE = 'CI_SQL_TRACE_IO_FAILURE';
+    private const DENIAL_PREFIX = 'notification-sql operation=upsert-match-notification stage=prepare'
+        . ' result=error sqlstate=42000 driver=1143';
+    private const DENIAL_PRIVILEGES = 'SELECT|INSERT|UPDATE';
+    private const NOTIFICATION_COLUMNS = 'id|recipient_id|type|claim_id|lost_item_id|found_item_id'
+        . '|event_key|created_at|read_at|unavailable_at';
+    private const DENIAL_MESSAGE = '/\A(?<privilege>' . self::DENIAL_PRIVILEGES . ')'
+        . " command denied to user '[^'\\x00-\\x1f\\x7f]{1,192}'@'[^'\\x00-\\x1f\\x7f]{1,255}'"
+        . " for column '(?<column>" . self::NOTIFICATION_COLUMNS . ")' in table 'notifications'\\z/";
     private const RECORD = '/\Anotification-sql operation=(?:'
         . '(?:open-lost-reports|rank-found-candidates|lock-report-pair|lock-active-student'
         . '|check-match-recipient|upsert-match-notification) stage=(?<discoveryStage>prepare|bind|execute|fetch)'
         . '|(?:session-account|count-unread-notifications|other-statement) stage=(?:prepare|bind|execute|fetch)'
         . '|connect stage=open|session-time-zone stage=execute|transaction stage=(?:begin|commit|rollback))'
-        . ' result=(?<result>ok|error) sqlstate=(?:[0-9A-Z]{5}|-) driver=(?:[0-9]{1,6}|-)\z/';
+        . ' result=(?<result>ok|error) sqlstate=(?:[0-9A-Z]{5}|-) driver=(?:[0-9]{1,6}|-)'
+        . '(?<denial> (?:denial=unknown|denied_privilege=(?:' . self::DENIAL_PRIVILEGES . ')'
+        . ' denied_column=(?:' . self::NOTIFICATION_COLUMNS . ')))?\z/';
 
     public static function statementLabel(string $sql): string
     {
@@ -56,6 +66,9 @@ final class NotificationSqlTrace
             $code = is_int($code) || is_string($code) ? (string) $code : '';
             $code = preg_match('/\A[0-9]{1,6}\z/', $code) === 1 ? $code : '-';
             $record = "notification-sql operation={$label} stage={$stage} result={$result} sqlstate={$state} driver={$code}";
+            if ($record === self::DENIAL_PREFIX) {
+                $record .= self::denialDetails($info[2] ?? null);
+            }
             if (preg_match(self::RECORD, $record) === 1
                 && file_put_contents(self::FILE, $record . "\n", FILE_APPEND | LOCK_EX) === strlen($record) + 1
             ) {
@@ -72,6 +85,15 @@ final class NotificationSqlTrace
         }
     }
 
+    private static function denialDetails(mixed $message): string
+    {
+        if (!is_string($message) || preg_match(self::DENIAL_MESSAGE, $message, $fields) !== 1) {
+            return ' denial=unknown';
+        }
+
+        return ' denied_privilege=' . $fields['privilege'] . ' denied_column=' . $fields['column'];
+    }
+
     public static function printRecords(bool $httpSucceeded): bool
     {
         $records = is_readable(self::FILE) ? file(self::FILE, FILE_IGNORE_NEW_LINES) : [];
@@ -79,7 +101,10 @@ final class NotificationSqlTrace
         $reachedDiscovery = false;
         $executedDiscovery = false;
         foreach ($records ?: [] as $record) {
-            if (preg_match(self::RECORD, $record, $fields) !== 1) {
+            $validRecord = preg_match(self::RECORD, $record, $fields) === 1;
+            $needsDenialDetail = $record === self::DENIAL_PREFIX
+                || str_starts_with($record, self::DENIAL_PREFIX . ' ');
+            if (!$validRecord || $needsDenialDetail !== isset($fields['denial'])) {
                 $allValid = false;
                 continue;
             }
