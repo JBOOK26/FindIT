@@ -23,15 +23,20 @@ phase='preparing the runtime'
 
 cleanup() {
     local status=$?
+    local cleanup_failed=0
     trap - EXIT
     if (( status != 0 )); then
         printf 'Smoke test failed while %s.\n' "$phase" >&2
     fi
-    if [[ -n "$web_id" ]]; then docker rm -fv "$web_id" >/dev/null || status=1; fi
-    if [[ -n "$db_id" ]]; then docker rm -fv "$db_id" >/dev/null || status=1; fi
-    if [[ -n "$network_id" ]]; then docker network rm "$network_id" >/dev/null || status=1; fi
-    if [[ -n "$built_image" ]]; then docker image rm "$built_image" >/dev/null || status=1; fi
-    rm -rf -- "$work" || status=1
+    if [[ -n "$web_id" ]]; then docker rm -fv "$web_id" >/dev/null || cleanup_failed=1; fi
+    if [[ -n "$db_id" ]]; then docker rm -fv "$db_id" >/dev/null || cleanup_failed=1; fi
+    if [[ -n "$network_id" ]]; then docker network rm "$network_id" >/dev/null || cleanup_failed=1; fi
+    if [[ -n "$built_image" ]]; then docker image rm "$built_image" >/dev/null || cleanup_failed=1; fi
+    rm -rf -- "$work" || cleanup_failed=1
+    if (( cleanup_failed != 0 )); then
+        printf 'Could not complete disposable smoke test cleanup.\n' >&2
+        if (( status == 0 )); then status=1; fi
+    fi
     exit "$status"
 }
 trap cleanup EXIT
@@ -51,10 +56,32 @@ printf '[client]\nuser=root\npassword=%s\n' "$root_password" > "$work/db-bootstr
 unset root_password
 
 # The application password belongs only to this fixture.
-cat > "$app/config/database.php" <<PHP
-<?php
+database_class=PDO
+trace_mount=()
+{
+    printf '<?php\n\n'
+    if [[ "$suite" == notifications ]]; then
+        database_class='$databaseClass'
+        trace_mount=(--mount "type=bind,source=$repo/tests/ci/notification-sql-trace.php,target=/opt/findit-ci/notification-sql-trace.php,readonly")
+        cat <<'PHP'
+$databaseClass = PDO::class;
+// The signed-in account guard opens the session before requesting the database.
+if (PHP_SAPI === 'apache2handler'
+    && ($_SERVER['SCRIPT_FILENAME'] ?? null) === '/var/www/html/pages/notifications.php'
+    && ($_SERVER['REQUEST_METHOD'] ?? null) === 'POST'
+    && ($_POST['action'] ?? null) === 'check-matches'
+    && session_status() === PHP_SESSION_ACTIVE
+    && function_exists('isValidCsrfToken')
+    && isValidCsrfToken($_POST['csrf_token'] ?? null)
+) {
+    require_once '/opt/findit-ci/notification-sql-trace.php';
+    $databaseClass = NotificationSqlTracePdo::class;
+}
 
-\$pdo = new PDO(
+PHP
+    fi
+    cat <<PHP
+\$pdo = new $database_class(
     'mysql:host=findit-db;port=3306;dbname=findit;charset=utf8mb4',
     'findit_smoke',
     '$app_password',
@@ -65,6 +92,7 @@ cat > "$app/config/database.php" <<PHP
     ]
 );
 PHP
+} > "$app/config/database.php"
 
 cat > "$work/apache.conf" <<'APACHE'
 ServerName localhost
@@ -234,6 +262,7 @@ web_id=$(docker create --network "$network_id" \
     --mount "type=bind,source=$work/smoke.ini,target=/usr/local/etc/php/conf.d/zz-findit-ci.ini,readonly" \
     --mount "type=bind,source=$repo/tests/ci/http.php,target=/opt/findit-ci/http.php,readonly" \
     --mount "type=bind,source=$repo/tests/ci/$suite.php,target=/opt/findit-ci/$suite.php,readonly" \
+    "${trace_mount[@]}" \
     --tmpfs /run/findit-php:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     --tmpfs /var/www/html/uploads:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     "$web_image" sh -eu -c '
@@ -247,25 +276,57 @@ phase='running the HTTP suite and checking PHP diagnostics'
 http_status=0
 docker exec --user www-data "$web_id" php "/opt/findit-ci/$suite.php" "$db_host" || http_status=$?
 
-# Report counts only. Raw logs may contain exception arguments or private data.
-startup_errors=$(docker logs "$web_id" 2>&1 | awk '
+trace_status=0
+if [[ "$suite" == notifications ]]; then
+    # Collect the trace even when the HTTP test has already failed.
+    if ! docker exec --user www-data "$web_id" php -r '
+        require "/opt/findit-ci/notification-sql-trace.php";
+        exit(NotificationSqlTrace::printRecords($argv[1] === "0") ? 0 : 1);
+    ' -- "$http_status"; then
+        printf 'Notification SQL trace verification failed.\n' >&2
+        trace_status=1
+    fi
+fi
+
+# Report counts and the fixed trace marker. Keep raw logs private.
+diagnostics_status=0
+if ! startup_errors=$(docker logs "$web_id" 2>&1 | awk '
     /PHP (Warning|Notice|Deprecated|Fatal error|Parse error|Startup):/ { count++ }
     END { print count + 0 }
-')
-if ! php_log_entries=$(docker exec "$web_id" sh -c '
+'); then
+    printf 'Could not inspect the Apache container startup diagnostics.\n' >&2
+    startup_errors=0
+    diagnostics_status=1
+fi
+if ! php_log_summary=$(docker exec "$web_id" sh -c '
     file=/run/findit-php/errors.log
     if test -f "$file"; then
-        awk "/^\\[/ { count++ } END { print count ? count : (NR > 0) }" "$file"
+        awk "
+            /^\\[/ { count++ }
+            /^\\[[^]]+\\] CI_SQL_TRACE_IO_FAILURE$/ { trace_io_failure=1 }
+            END { print (count ? count : (NR > 0)), trace_io_failure + 0 }
+        " "$file"
     else
-        printf "0\n"
+        printf "0 0\n"
     fi
-'); then
+') || [[ ! "$php_log_summary" =~ ^([0-9]+)\ ([01])$ ]]; then
     printf 'Could not inspect the Apache container PHP log (%s Apache log matches).\n' "$startup_errors" >&2
-    exit 1
+    diagnostics_status=1
+else
+    php_log_entries=${BASH_REMATCH[1]}
+    if [[ "$suite" == notifications && "${BASH_REMATCH[2]}" == 1 ]]; then
+        printf '%s\n' 'CI_SQL_TRACE_IO_FAILURE' >&2
+    fi
+    if (( php_log_entries > 0 || startup_errors > 0 )); then
+        printf 'PHP diagnostics detected (%s log entries, %s Apache log matches). Raw logs withheld.\n' \
+            "$php_log_entries" "$startup_errors" >&2
+        diagnostics_status=1
+    fi
 fi
-if (( php_log_entries > 0 || startup_errors > 0 )); then
-    printf 'PHP diagnostics detected (%s log entries, %s Apache log matches). Raw logs withheld.\n' \
-        "$php_log_entries" "$startup_errors" >&2
-    exit 1
+if (( http_status != 0 )); then
+    exit "$http_status"
 fi
-exit "$http_status"
+if (( diagnostics_status != 0 )); then
+    exit "$diagnostics_status"
+fi
+exit "$trace_status"
