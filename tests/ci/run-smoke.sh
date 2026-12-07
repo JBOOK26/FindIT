@@ -251,7 +251,7 @@ fi
 
 if [[ "$suite" == notifications ]]; then
     db --execute="GRANT INSERT (recipient_id, type, claim_id, lost_item_id, found_item_id, event_key),
-        UPDATE (id, read_at, recipient_id) ON findit.notifications TO 'findit_smoke'@'%';"
+        UPDATE (id, read_at, recipient_id, type) ON findit.notifications TO 'findit_smoke'@'%';"
 fi
 
 phase='starting Apache on the private network'
