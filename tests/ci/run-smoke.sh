@@ -4,8 +4,8 @@ set +x
 umask 077
 
 suite=${1:-smoke}
-if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports && "$suite" != photos && "$suite" != matching && "$suite" != notifications ]]; then
-    printf "Usage: %s [smoke|reports|photos|matching|notifications]\n" "$0" >&2
+if (( $# > 1 )) || [[ "$suite" != smoke && "$suite" != reports && "$suite" != photos && "$suite" != matching && "$suite" != notifications && "$suite" != notification-read-state ]]; then
+    printf "Usage: %s [smoke|reports|photos|matching|notifications|notification-read-state]\n" "$0" >&2
     exit 2
 fi
 
@@ -207,11 +207,16 @@ db --database=findit < "$app/database/migrations/001_create_notifications.sql"
 db --database=findit < "$app/database/seeds/001_categories.sql"
 
 phase='creating the limited application account'
+user_grant='INSERT ON findit.users'
+if [[ "$suite" == notification-read-state ]]; then
+    # Only the fixture revokes a test account after sign-in.
+    user_grant='INSERT (student_id, full_name, email, password_hash, role, account_status), UPDATE (account_status) ON findit.users'
+fi
 # Suppress SQL error text here because it could quote the generated password.
 if ! db >/dev/null 2>&1 <<SQL
 CREATE USER 'findit_smoke'@'%' IDENTIFIED BY '$app_password';
 GRANT SELECT ON findit.* TO 'findit_smoke'@'%';
-GRANT INSERT ON findit.users TO 'findit_smoke'@'%';
+GRANT $user_grant TO 'findit_smoke'@'%';
 SQL
 then
     printf 'Could not create or grant permissions to the disposable application user.\n' >&2
@@ -229,6 +234,10 @@ fi
 if [[ "$suite" == notifications ]]; then
     db --execute="GRANT INSERT (recipient_id, type, claim_id, lost_item_id, found_item_id, event_key),
         UPDATE (id, read_at, recipient_id, type, claim_id, lost_item_id, found_item_id, event_key) ON findit.notifications TO 'findit_smoke'@'%';"
+elif [[ "$suite" == notification-read-state ]]; then
+    db --execute="GRANT INSERT (reporter_id, category_id, item_type, title, description, location, status) ON findit.items TO 'findit_smoke'@'%';"
+    db --execute="GRANT INSERT (recipient_id, type, lost_item_id, found_item_id, event_key, created_at, read_at, unavailable_at),
+        UPDATE (read_at) ON findit.notifications TO 'findit_smoke'@'%';"
 fi
 
 phase='starting Apache on the private network'
@@ -249,9 +258,9 @@ web_id=$(docker create --network "$network_id" \
 docker start "$web_id" >/dev/null
 
 test_status=0
-if [[ "$suite" == notifications ]]; then
+if [[ "$suite" == notifications || "$suite" == notification-read-state ]]; then
     phase='running the notification privacy preflight'
-    docker exec --user www-data "$web_id" php /opt/findit-ci/notifications.php --preflight || test_status=$?
+    docker exec --user www-data "$web_id" php "/opt/findit-ci/$suite.php" --preflight || test_status=$?
 fi
 if (( test_status == 0 )); then
     phase='running the HTTP suite and checking PHP diagnostics'
