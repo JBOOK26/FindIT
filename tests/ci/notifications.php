@@ -194,7 +194,7 @@ function requestNotificationWithHeaders(CurlHandle $client, string $route, int $
     ];
 }
 
-function checkNotificationPrivacy(array $response, array $events, array $fixtures, string $context): void
+function notificationPrivacyViolation(array $response, array $events, array $fixtures): ?string
 {
     $body = $response['body'];
     $content = rawurldecode(html_entity_decode(
@@ -203,29 +203,72 @@ function checkNotificationPrivacy(array $response, array $events, array $fixture
         'UTF-8'
     ));
     foreach ($events as $event) {
-        check(!str_contains($content, $event['event_key']), "{$context} exposed a private event key.");
+        if (str_contains($content, $event['event_key'])) {
+            return 'a private event key';
+        }
         foreach ([$event['lost_item_id'], $event['found_item_id']] as $reportId) {
             $fixture = $fixtures[$reportId];
             foreach (['title', 'description'] as $field) {
-                check(!str_contains($content, $fixture[$field]), "{$context} exposed private report information.");
+                if (str_contains($content, $fixture[$field])) {
+                    return 'private report information';
+                }
             }
-            $id = preg_quote($reportId, '~');
+            $id = preg_quote((string) $reportId, '~');
             $reportUrl = '(?:my-report-details|item-details|item-photo|edit-report)\.php\?[^\s<>"\']*?\bid=';
             $reportQuery = '[?&](?:lost_id|found_id|item_id|report_id)=';
             $reportHeader = '^(?:x-)?(?:lost|found|item|report)-id:\s*';
-            check(
-                preg_match('~(?:' . $reportUrl . '|' . $reportQuery . '|' . $reportHeader . ')' . $id . '(?![0-9])~im', $content) === 0,
-                "{$context} exposed a private report destination or identifier."
-            );
+            if (preg_match('~(?:' . $reportUrl . '|' . $reportQuery . '|' . $reportHeader . ')' . $id . '(?![0-9])~im', $content) !== 0) {
+                return 'a private report destination or identifier';
+            }
         }
         if (isset($event['id'])) {
             $id = preg_quote((string) $event['id'], '~');
-            check(
-                preg_match('~notifications\.php\?[^\s<>"\']*?\bopen=' . $id . '(?![0-9])~i', $content) === 0,
-                "{$context} exposed a private notification destination."
-            );
+            if (preg_match('~notifications\.php\?[^\s<>"\']*?\bopen=' . $id . '(?![0-9])~i', $content) !== 0) {
+                return 'a private notification destination';
+            }
         }
     }
+    return null;
+}
+
+function checkNotificationPrivacy(array $response, array $events, array $fixtures, string $context): void
+{
+    $violation = notificationPrivacyViolation($response, $events, $fixtures);
+    check($violation === null, "{$context} exposed {$violation}.");
+}
+
+// Run with php tests/ci/notifications.php --preflight. No HTTP server or database is needed.
+function preflightNotificationPrivacy(): void
+{
+    $event = ['id' => 901, 'lost_item_id' => 142, 'found_item_id' => 185, 'event_key' => 'match:142:185'];
+    $fixtures = [
+        142 => ['title' => 'Fictional sapphire compass', 'description' => 'Numbered brass dial'],
+        185 => ['title' => 'Fictional amber lantern', 'description' => 'Etched glass rim'],
+    ];
+    $generic = 'This notification is unavailable or has already been read.';
+    $reportLeak = 'a private report destination or identifier';
+    $cases = [
+        'generic feedback' => [$generic, '', null],
+        'generic redirect' => ['', "HTTP/1.1 303 See Other\r\nLocation: /pages/login.php\r\n", null],
+        'unrelated identifier' => ['<a href="item-details.php?id=1420">Report</a>', '', null],
+        'report query identifier' => ['<a href="?page=1&amp;found_id=%31%38%35">Report</a>', '', $reportLeak],
+        'encoded report destination' => ['<a href="my-report-details.php?id=&#49;42">Report</a>', '', $reportLeak],
+        'event key' => ['match&#58;142&#58;185', '', 'a private event key'],
+        'report title' => ['Fictional sapphire compass', '', 'private report information'],
+        'report description' => ['Etched glass rim', '', 'private report information'],
+        'notification destination' => ['<a href="notifications.php?view=all&amp;open=901">Alert</a>', '', 'a private notification destination'],
+        'report header identifier' => ['', "X-Item-ID: 185\r\n", $reportLeak],
+        'report redirect header' => ['', "Location: /pages/item-photo.php?id=142\r\n", $reportLeak],
+        'event key header' => ['', "X-Event: match%3A142%3A185\r\n", 'a private event key'],
+    ];
+    foreach ([$event, array_map('strval', $event)] as $row) {
+        foreach ($cases as $label => [$body, $headerText, $expected]) {
+            $response = ['body' => $body, 'header_text' => $headerText];
+            $actual = notificationPrivacyViolation($response, [$row], $fixtures);
+            check($actual === $expected, "Notification privacy preflight failed for {$label}.");
+        }
+    }
+    echo "PASS: Notification privacy preflight with integer and string IDs (24 checks).\n";
 }
 
 function checkFreshMatchSuggestions(array $response, array $expectedIds): void
@@ -262,6 +305,11 @@ function waitForNotificationClock(PDO $pdo, string $timestamp): void
 }
 
 try {
+    if (($argv[1] ?? null) === '--preflight') {
+        preflightNotificationPrivacy();
+        exit(0);
+    }
+
     $owner = client();
     $reporter = client();
     $probe = request($owner, '/findit-ci-runtime.php', 200, attempts: 20);
