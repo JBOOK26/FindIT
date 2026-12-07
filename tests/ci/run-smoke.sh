@@ -56,32 +56,10 @@ printf '[client]\nuser=root\npassword=%s\n' "$root_password" > "$work/db-bootstr
 unset root_password
 
 # The application password belongs only to this fixture.
-database_class=PDO
-trace_mount=()
-{
-    printf '<?php\n\n'
-    if [[ "$suite" == notifications ]]; then
-        database_class='$databaseClass'
-        trace_mount=(--mount "type=bind,source=$repo/tests/ci/notification-sql-trace.php,target=/opt/findit-ci/notification-sql-trace.php,readonly")
-        cat <<'PHP'
-$databaseClass = PDO::class;
-// The signed-in account guard opens the session before requesting the database.
-if (PHP_SAPI === 'apache2handler'
-    && ($_SERVER['SCRIPT_FILENAME'] ?? null) === '/var/www/html/pages/notifications.php'
-    && ($_SERVER['REQUEST_METHOD'] ?? null) === 'POST'
-    && ($_POST['action'] ?? null) === 'check-matches'
-    && session_status() === PHP_SESSION_ACTIVE
-    && function_exists('isValidCsrfToken')
-    && isValidCsrfToken($_POST['csrf_token'] ?? null)
-) {
-    require_once '/opt/findit-ci/notification-sql-trace.php';
-    $databaseClass = NotificationSqlTracePdo::class;
-}
+cat > "$app/config/database.php" <<PHP
+<?php
 
-PHP
-    fi
-    cat <<PHP
-\$pdo = new $database_class(
+\$pdo = new PDO(
     'mysql:host=findit-db;port=3306;dbname=findit;charset=utf8mb4',
     'findit_smoke',
     '$app_password',
@@ -92,7 +70,6 @@ PHP
     ]
 );
 PHP
-} > "$app/config/database.php"
 
 cat > "$work/apache.conf" <<'APACHE'
 ServerName localhost
@@ -262,7 +239,6 @@ web_id=$(docker create --network "$network_id" \
     --mount "type=bind,source=$work/smoke.ini,target=/usr/local/etc/php/conf.d/zz-findit-ci.ini,readonly" \
     --mount "type=bind,source=$repo/tests/ci/http.php,target=/opt/findit-ci/http.php,readonly" \
     --mount "type=bind,source=$repo/tests/ci/$suite.php,target=/opt/findit-ci/$suite.php,readonly" \
-    "${trace_mount[@]}" \
     --tmpfs /run/findit-php:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     --tmpfs /var/www/html/uploads:rw,nosuid,nodev,noexec,uid=33,gid=33,mode=0700 \
     "$web_image" sh -eu -c '
@@ -272,23 +248,17 @@ web_id=$(docker create --network "$network_id" \
     ')
 docker start "$web_id" >/dev/null
 
-phase='running the HTTP suite and checking PHP diagnostics'
-http_status=0
-docker exec --user www-data "$web_id" php "/opt/findit-ci/$suite.php" "$db_host" || http_status=$?
-
-trace_status=0
+test_status=0
 if [[ "$suite" == notifications ]]; then
-    # Collect the trace even when the HTTP test has already failed.
-    if ! docker exec --user www-data "$web_id" php -r '
-        require "/opt/findit-ci/notification-sql-trace.php";
-        exit(NotificationSqlTrace::printRecords($argv[1] === "0") ? 0 : 1);
-    ' -- "$http_status"; then
-        printf 'Notification SQL trace verification failed.\n' >&2
-        trace_status=1
-    fi
+    phase='running the notification privacy preflight'
+    docker exec --user www-data "$web_id" php /opt/findit-ci/notifications.php --preflight || test_status=$?
+fi
+if (( test_status == 0 )); then
+    phase='running the HTTP suite and checking PHP diagnostics'
+    docker exec --user www-data "$web_id" php "/opt/findit-ci/$suite.php" "$db_host" || test_status=$?
 fi
 
-# Report counts and the fixed trace marker. Keep raw logs private.
+# Report counts only. Keep raw logs private.
 diagnostics_status=0
 if ! startup_errors=$(docker logs "$web_id" 2>&1 | awk '
     /PHP (Warning|Notice|Deprecated|Fatal error|Parse error|Startup):/ { count++ }
@@ -298,35 +268,22 @@ if ! startup_errors=$(docker logs "$web_id" 2>&1 | awk '
     startup_errors=0
     diagnostics_status=1
 fi
-if ! php_log_summary=$(docker exec "$web_id" sh -c '
+if ! php_log_entries=$(docker exec "$web_id" sh -c '
     file=/run/findit-php/errors.log
     if test -f "$file"; then
-        awk "
-            /^\\[/ { count++ }
-            /^\\[[^]]+\\] CI_SQL_TRACE_IO_FAILURE$/ { trace_io_failure=1 }
-            END { print (count ? count : (NR > 0)), trace_io_failure + 0 }
-        " "$file"
+        awk "/^\\[/ { count++ } END { print count ? count : (NR > 0) }" "$file"
     else
-        printf "0 0\n"
+        printf "0\n"
     fi
-') || [[ ! "$php_log_summary" =~ ^([0-9]+)\ ([01])$ ]]; then
+') || [[ ! "$php_log_entries" =~ ^[0-9]+$ ]]; then
     printf 'Could not inspect the Apache container PHP log (%s Apache log matches).\n' "$startup_errors" >&2
     diagnostics_status=1
-else
-    php_log_entries=${BASH_REMATCH[1]}
-    if [[ "$suite" == notifications && "${BASH_REMATCH[2]}" == 1 ]]; then
-        printf '%s\n' 'CI_SQL_TRACE_IO_FAILURE' >&2
-    fi
-    if (( php_log_entries > 0 || startup_errors > 0 )); then
-        printf 'PHP diagnostics detected (%s log entries, %s Apache log matches). Raw logs withheld.\n' \
-            "$php_log_entries" "$startup_errors" >&2
-        diagnostics_status=1
-    fi
+elif (( php_log_entries > 0 || startup_errors > 0 )); then
+    printf 'PHP diagnostics detected (%s log entries, %s Apache log matches). Raw logs withheld.\n' \
+        "$php_log_entries" "$startup_errors" >&2
+    diagnostics_status=1
 fi
-if (( http_status != 0 )); then
-    exit "$http_status"
+if (( test_status != 0 )); then
+    exit "$test_status"
 fi
-if (( diagnostics_status != 0 )); then
-    exit "$diagnostics_status"
-fi
-exit "$trace_status"
+exit "$diagnostics_status"
