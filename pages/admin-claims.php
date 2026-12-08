@@ -110,7 +110,8 @@ try {
                         <h3><?= claimHtml($claim['title']) ?></h3>
                         <footer class="feed-post-footer claim-post-footer">
                             <p class="admin-item-state"><?= claimHtml(ucfirst($claim['item_type'])) ?> report · <?= claimHtml(ucfirst($claim['item_status'])) ?></p>
-                            <a class="button-secondary feed-details" href="admin-claim-details.php?id=<?= rawurlencode((string) $claim['id']) ?>">Review claim</a>
+                            <a class="button-secondary feed-details" href="admin-claim-details.php?id=<?= rawurlencode((string) $claim['id']) ?>">
+                                Review claim<span class="admin-match-sr-only"> for <?= claimHtml($claim['title']) ?>, claim #<?= claimHtml((string) $claim['id']) ?></span></a>
                         </footer>
                     </article>
                 <?php endforeach; ?>

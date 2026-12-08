@@ -19,6 +19,7 @@ $page = $pageIsValid ? (int) $submittedPage : 1;
 $pageSize = 12;
 $totalPages = 1;
 $unread = null;
+$unreadCountAttempted = false;
 $csrfToken = '';
 $snapshot = null;
 $rows = [];
@@ -93,6 +94,7 @@ try {
         http_response_code(404);
         $error = $target['message'] ?? 'This notification is no longer available.';
     } else {
+        $unreadCountAttempted = true;
         $unread = countUnreadNotifications($pdo);
         $total = $view === 'unread' ? $unread : countRecipientNotifications($pdo);
         $totalPages = max(1, (int) ceil($total / $pageSize));
@@ -134,7 +136,9 @@ $inboxUrl = notificationInboxUrl($view, $page);
         <nav aria-label="Main navigation">
             <a href="account.php">Account</a>
             <a href="browse-items.php">Browse Items</a>
-            <?php if ($activeViewer) { renderNotificationBell($pdo, true, $unread); } ?>
+            <?php if ($activeViewer) {
+                renderNotificationBell($pdo, true, $unread, $unreadCountAttempted && $unread === null);
+            } ?>
         </nav>
     </header>
 

@@ -58,14 +58,16 @@ function escapeAccountHtml(string $value): string
     <link rel="stylesheet" href="../assets/css/findit.css?v=31">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-dashboard">
+<body class="page-dashboard<?= $isStudent ? ' student-dashboard' : '' ?>">
 <main>
     <?php if ($isStudent): ?>
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
+            <a href="browse-items.php">Browse items</a>
+            <a href="report-item.php">Report an item</a>
+            <a href="my-reports.php">My reports</a>
             <a href="account.php" aria-current="page">Account</a>
-            <a href="browse-items.php">Browse Items</a>
             <?php renderNotificationBell($pdo); ?>
         </nav>
     </header>
@@ -73,41 +75,42 @@ function escapeAccountHtml(string $value): string
         <?php require_once __DIR__ . '/../includes/admin-navigation.php'; renderAdminNavigation($pdo, 'account'); ?>
     <?php endif; ?>
 
-    <section class="dashboard-hero" aria-labelledby="dashboard-title">
-        <div class="hero-copy">
+    <?php if ($isStudent): ?>
+        <section class="student-welcome" aria-labelledby="dashboard-title">
             <?php if ($showWelcome): ?>
-                <p class="eyebrow" role="status">Welcome to FindIT!</p>
-            <?php else: ?>
-                <p class="eyebrow"><?= $isStudent ? 'Student dashboard' : 'Staff dashboard' ?></p>
+                <p class="student-welcome-note" role="status">Welcome to FindIT!</p>
             <?php endif; ?>
             <h1 id="dashboard-title">Welcome, <?= escapeAccountHtml($user['name']) ?></h1>
-            <p><?= $isStudent
-                ? 'Report something lost or found and follow your reports from here.'
-                : 'Review potential matches and help students recover their belongings.' ?></p>
-            <?php if ($isStudent): ?>
-                <div class="dashboard-report-actions">
-                    <a class="button-primary" href="report-item.php?type=lost">Report a lost item</a>
-                    <a class="button-secondary" href="report-item.php?type=found">Report a found item</a>
-                </div>
-            <?php endif; ?>
-        </div>
-        <div class="locator-art" aria-hidden="true">
-            <div class="locator-orbit"></div>
-            <div class="locator-tile"><span class="locator-pin"></span></div>
-        </div>
-    </section>
+            <div class="student-report-actions">
+                <a class="button-primary" href="report-item.php?type=lost">Report a lost item</a>
+                <a class="button-secondary" href="report-item.php?type=found">Report a found item</a>
+            </div>
+        </section>
+    <?php else: ?>
+        <section class="dashboard-hero" aria-labelledby="dashboard-title">
+            <div class="hero-copy">
+                <p class="eyebrow">Staff dashboard</p>
+                <h1 id="dashboard-title">Welcome, <?= escapeAccountHtml($user['name']) ?></h1>
+                <p>Review potential matches and help students recover their belongings.</p>
+            </div>
+            <div class="locator-art" aria-hidden="true">
+                <div class="locator-orbit"></div>
+                <div class="locator-tile"><span class="locator-pin"></span></div>
+            </div>
+        </section>
+    <?php endif; ?>
+
 
     <?php if ($isStudent && $reportSummary !== null): ?>
         <dl class="dashboard-stats" aria-label="Your report summary">
-            <div class="glass"><dt>Total reports</dt><dd><?= (int) $reportSummary['total'] ?></dd></div>
-            <div class="glass"><dt>Open Lost</dt><dd><?= (int) $reportSummary['open_lost'] ?></dd></div>
-            <div class="glass"><dt>Open Found</dt><dd><?= (int) $reportSummary['open_found'] ?></dd></div>
+            <div><dt>Total reports</dt><dd><?= (int) $reportSummary['total'] ?></dd></div>
+            <div><dt>Open Lost</dt><dd><?= (int) $reportSummary['open_lost'] ?></dd></div>
+            <div><dt>Open Found</dt><dd><?= (int) $reportSummary['open_found'] ?></dd></div>
         </dl>
     <?php endif; ?>
 
     <?php if ($matchHighlight !== null): ?>
-        <section class="dashboard-match glass" aria-labelledby="dashboard-match-title">
-            <span class="shortcut-icon icon-search" aria-hidden="true"></span>
+        <section class="dashboard-match" aria-labelledby="dashboard-match-title">
             <div>
                 <h2 id="dashboard-match-title">Possible match</h2>
                 <p>A match alert is available for <strong><?= escapeAccountHtml($matchHighlight['title']) ?></strong>.</p>
@@ -117,7 +120,7 @@ function escapeAccountHtml(string $value): string
     <?php endif; ?>
 
     <?php if ($isStudent): ?>
-        <section class="dashboard-recent glass" aria-labelledby="recent-heading">
+        <section class="dashboard-recent" aria-labelledby="recent-heading">
             <div class="dashboard-section-heading">
                 <h2 id="recent-heading">Recent reports</h2>
                 <a href="my-reports.php">View all reports</a>
@@ -145,20 +148,20 @@ function escapeAccountHtml(string $value): string
 
     <section class="dashboard-shortcuts" aria-labelledby="actions-heading">
         <h2 class="dashboard-label" id="actions-heading">Quick actions</h2>
-        <div class="dashboard-actions">
-            <a class="shortcut glass" href="browse-items.php">
-                <span class="shortcut-icon icon-search" aria-hidden="true"></span>
+        <div class="<?= $isStudent ? 'student-shortcuts' : 'dashboard-actions' ?>">
+            <a class="<?= $isStudent ? 'student-shortcut' : 'shortcut glass' ?>" href="browse-items.php">
+                <?php if (!$isStudent): ?>
+                    <span class="shortcut-icon icon-search" aria-hidden="true"></span>
+                <?php endif; ?>
                 <span class="shortcut-title">Browse Items</span>
                 <span class="shortcut-description">Search campus lost and found reports.</span>
             </a>
             <?php if ($isStudent): ?>
-                <a class="shortcut glass" href="my-claims.php">
-                    <span class="shortcut-icon icon-list" aria-hidden="true"></span>
+                <a class="student-shortcut" href="my-claims.php">
                     <span class="shortcut-title">My Claims</span>
                     <span class="shortcut-description">Track your item recovery requests.</span>
                 </a>
-                <a class="shortcut glass" href="notifications.php">
-                    <span class="shortcut-icon icon-list" aria-hidden="true"></span>
+                <a class="student-shortcut" href="notifications.php">
                     <span class="shortcut-title">Notifications</span>
                     <span class="shortcut-description">View match suggestions and claim updates.</span>
                 </a>

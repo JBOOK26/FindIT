@@ -78,7 +78,13 @@ function escapeItemDetailsHtml(string $value): string
     <header class="topbar glass">
         <a class="brand" href="account.php">FindIT</a>
         <nav aria-label="Main navigation">
-            <a href="browse-items.php" aria-current="location">Browse Items</a>
+            <?php if ($viewer['role'] === 'student'): ?>
+                <a href="browse-items.php" aria-current="location">Browse items</a>
+                <a href="report-item.php">Report an item</a>
+                <a href="my-reports.php">My reports</a>
+            <?php else: ?>
+                <a href="browse-items.php" aria-current="location">Browse Items</a>
+            <?php endif; ?>
             <a href="account.php">Account</a>
             <?php require_once __DIR__ . '/../includes/notification-ui.php'; renderNotificationBell($pdo); ?>
         </nav>

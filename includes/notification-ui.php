@@ -15,24 +15,32 @@ const NOTIFICATION_TITLES = [
 ];
 
 // The inbox can pass its existing count after authenticating the recipient.
-function renderNotificationBell(PDO $pdo, bool $current = false, ?int $unread = null): void
+function renderNotificationBell(PDO $pdo, bool $current = false, ?int $unread = null, bool $unreadCountUnavailable = false): void
 {
+    $viewerVerified = false;
     try {
-        $unread ??= countUnreadNotifications($pdo);
+        requireNotificationViewer($pdo);
+        $viewerVerified = true;
+        if (!$unreadCountUnavailable) {
+            $unread ??= countUnreadNotifications($pdo);
+        }
     } catch (NotificationAccessDenied $exception) {
         return;
     } catch (PDOException $exception) {
         error_log('FindIT could not load the notification count.');
-        return;
+        if (!$viewerVerified) {
+            return;
+        }
     }
 
-    $label = $unread === 0 ? 'Notifications' : 'Notifications, ' . $unread . ' unread';
+    $hasUnread = $unread !== null && $unread > 0;
+    $label = $hasUnread ? 'Notifications, ' . $unread . ' unread' : 'Notifications';
     ?>
     <a class="notification-bell" href="notifications.php" aria-label="<?= claimHtml($label) ?>"<?= $current ? ' aria-current="page"' : '' ?>>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
         </svg>
-        <?php if ($unread > 0): ?>
+        <?php if ($hasUnread): ?>
             <span class="notification-bell-count" aria-hidden="true"><?= $unread > 99 ? '99+' : $unread ?></span>
         <?php endif; ?>
     </a>
