@@ -29,10 +29,10 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Manage Reports | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-reports">
+<body class="admin-interface page-reports">
 <main class="staff-workspace">
     <?php renderAdminNavigation($pdo, 'reports'); ?>
     <header class="feed-heading">
@@ -105,7 +105,7 @@ try {
                         <div>
                             <div class="feed-post-meta">
                                 <span class="badge" data-kind="<?= claimHtml($report['item_type']) ?>"><?= claimHtml(ucfirst($report['item_type'])) ?></span>
-                                <span class="badge status"><?= ADMIN_REPORT_STATUSES[$report['status']] ?></span>
+                                <span class="badge status" data-status="<?= claimHtml($report['status']) ?>"><?= ADMIN_REPORT_STATUSES[$report['status']] ?></span>
                                 <?php if ($report['pending_claim']): ?>
                                     <span class="badge staff-attention">Pending claim review</span>
                                 <?php endif; ?>

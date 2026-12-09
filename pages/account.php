@@ -55,10 +55,10 @@ function escapeAccountHtml(string $value): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Account | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-dashboard<?= $isStudent ? ' student-dashboard' : '' ?>">
+<body class="page-dashboard<?= $isStudent ? ' student-dashboard' : ' admin-interface admin-account' ?>">
 <main>
     <?php if ($isStudent): ?>
     <header class="topbar glass">

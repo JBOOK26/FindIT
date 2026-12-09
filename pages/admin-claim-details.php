@@ -84,13 +84,13 @@ $confirmationText = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Review Claim | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-details">
-<main>
+<body class="admin-interface page-details">
+<main class="staff-workspace">
     <?php require_once __DIR__ . '/../includes/admin-navigation.php'; renderAdminNavigation($pdo, 'claims'); ?>
-    <article class="content-panel glass">
+    <article class="content-panel glass admin-claim-detail">
         <?php if ($databaseError || $claim === null): ?>
             <h1>Claim unavailable</h1>
             <p class="message" role="status"><?= $databaseError
@@ -98,6 +98,7 @@ $confirmationText = [
                 : 'This claim could not be found.' ?></p>
         <?php else: ?>
             <h1><?= claimHtml($claim['title']) ?></h1>
+            <p class="intro">Review the submitted evidence and item status before taking an action.</p>
             <?php if ($notice !== ''): ?><p class="notice" role="status"><?= claimHtml($notice) ?></p><?php endif; ?>
             <?php if ($error !== ''): ?><p class="error" role="alert"><?= claimHtml($error) ?></p><?php endif; ?>
             <dl>

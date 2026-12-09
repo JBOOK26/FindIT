@@ -65,10 +65,10 @@ $canCancel = $report !== null && $report['status'] === 'open' && !$report['has_c
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Report Details | FindIT Admin</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-details">
+<body class="admin-interface page-details">
 <main class="staff-workspace">
     <?php renderAdminNavigation($pdo, 'reports'); ?>
     <header class="feed-heading">
@@ -90,7 +90,7 @@ $canCancel = $report !== null && $report['status'] === 'open' && !$report['has_c
         <article class="content-panel glass staff-report-detail" aria-labelledby="report-title">
             <div class="feed-post-meta">
                 <span class="badge" data-kind="<?= claimHtml($report['item_type']) ?>"><?= claimHtml(ucfirst($report['item_type'])) ?></span>
-                <span class="badge status"><?= ADMIN_REPORT_STATUSES[$report['status']] ?></span>
+                <span class="badge status" data-status="<?= claimHtml($report['status']) ?>"><?= ADMIN_REPORT_STATUSES[$report['status']] ?></span>
                 <?php if ($report['pending_claim']): ?>
                     <a class="badge staff-attention" href="admin-claims.php?status=pending">Pending claim review</a>
                 <?php endif; ?>

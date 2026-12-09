@@ -58,11 +58,11 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Manage Claims | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-reports">
-<main>
+<body class="admin-interface page-reports">
+<main class="staff-workspace">
     <?php require_once __DIR__ . '/../includes/admin-navigation.php'; renderAdminNavigation($pdo, 'claims'); ?>
     <div class="browse-feed">
         <div class="feed-heading">

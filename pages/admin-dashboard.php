@@ -29,16 +29,16 @@ $cards = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Admin Dashboard | FindIT</title>
-    <link rel="stylesheet" href="../assets/css/findit.css?v=31">
+    <link rel="stylesheet" href="../assets/css/findit.css?v=33">
     <script src="../assets/js/findit-ui.js?v=31" defer></script>
 </head>
-<body class="page-dashboard">
+<body class="admin-interface page-dashboard">
 <main class="staff-workspace">
     <?php renderAdminNavigation($pdo, 'dashboard'); ?>
     <section class="feed-heading staff-dashboard-heading" aria-labelledby="dashboard-title">
         <div>
             <h1 id="dashboard-title">Admin dashboard</h1>
-            <p class="intro">Welcome, <?= claimHtml($administrator['name']) ?>.</p>
+            <p class="intro">Welcome, <?= claimHtml($administrator['name']) ?>. Review reports, claims, and possible matches across campus.</p>
         </div>
         <div class="actions">
             <a class="button-primary" href="admin-reports.php">Manage reports</a>
