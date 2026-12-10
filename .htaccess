@@ -13,3 +13,9 @@ RewriteRule (^|/)\. - [F]
 <IfModule php_module>
     php_flag display_errors off
 </IfModule>
+
+# Permit loopback and the approved local Wi-Fi client only.
+<RequireAny>
+    Require local
+    Require ip 192.168.55.100
+</RequireAny>
